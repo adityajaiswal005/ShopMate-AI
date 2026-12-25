@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShopMate AI — E-commerce Chatbot</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --bg: #f4f5fb;
+    --bot-bubble: #ffffff;
+    --user-bubble: #4f46e5;
+    --text: #1f2430;
+    --muted: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, #eef1fb 0%, #e5e9fb 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .chat-app {
+    width: 100%;
+    max-width: 420px;
+    height: 640px;
+    background: var(--bg);
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(79, 70, 229, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .chat-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .chat-header .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .chat-header h1 { font-size: 16px; margin: 0; }
+  .chat-header p { font-size: 12px; margin: 2px 0 0; opacity: 0.85; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #22c55e; display: inline-block; margin-right: 5px;
+  }
+  .chat-body {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bubble {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    animation: pop 0.15s ease-out;
+  }
+  @keyframes pop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .bot {
+    background: var(--bot-bubble);
+    color: var(--text);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .user {
+    background: var(--user-bubble);
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    align-self: flex-start;
+    padding-left: 4px;
+  }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 10px;
+  }
+  .chip {
+    background: white;
+    border: 1px solid #e0e3f5;
+    color: var(--primary-dark);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .chip:hover { background: #ececff; }
+  .chat-input {
+    display: flex;
+    gap: 8px;
+    padding: 14px 16px;
+    background: white;
+    border-top: 1px solid #eceefc;
+  }
+  .chat-input input {
+    flex: 1;
+    border: 1px solid #dcdfee;
+    border-radius: 20px;
+    padding: 10px 16px;
+    font-size: 14px;
+    outline: none;
+  }
+  .chat-input input:focus { border-color: var(--primary); }
+  .chat-input button {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 42px; height: 42px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .chat-input button:hover { background: var(--primary-dark); }
+  .typing {
+    display: flex;
+    gap: 4px;
+    padding: 10px 14px;
+    background: var(--bot-bubble);
+    border-radius: 16px;
+    align-self: flex-start;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .typing span {
+    width: 6px; height: 6px;
+    background: #b5b9d8;
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<div class="chat-app">
+  <div class="chat-header">
+    <div class="avatar">🛍️</div>
+    <div>
+      <h1>ShopMate AI</h1>
+      <p><span class="status-dot"></span>Online · E-commerce Assistant</p>
+    </div>
+  </div>
+
+  <div class="chat-body" id="chatBody"></div>
+
+  <div class="suggestions" id="suggestions">
+    <div class="chip" onclick="sendSuggestion('Where is my order?')">📦 Track order</div>
+    <div class="chip" onclick="sendSuggestion('What is your return policy?')">↩️ Returns</div>
+    <div class="chip" onclick="sendSuggestion('What payment methods do you accept?')">💳 Payments</div>
+    <div class="chip" onclick="sendSuggestion('Do you have any discount codes?')">🏷️ Discounts</div>
+  </div>
+
+  <div class="chat-input">
+    <input id="userInput" type="text" placeholder="Ask about orders, returns, shipping..." onkeypress="handleKey(event)" />
+    <button onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+  // Point this to your running backend (see backend/app.py)
+  const API_URL = "http://localhost:8000/chat";
+
+  const chatBody = document.getElementById("chatBody");
+  const userInput = document.getElementById("userInput");
+  let history = [];
+
+  function addBubble(text, sender, meta) {
+    const bubble = document.createElement("div");
+    bubble.className = "bubble " + sender;
+    bubble.innerText = text;
+    chatBody.appendChild(bubble);
+
+    if (meta) {
+      const metaEl = document.createElement("div");
+      metaEl.className = "meta";
+      metaEl.innerText = meta;
+      chatBody.appendChild(metaEl);
+    }
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function showTyping() {
+    const typing = document.createElement("div");
+    typing.className = "typing";
+    typing.id = "typingIndicator";
+    typing.innerHTML = "<span></span><span></span><span></span>";
+    chatBody.appendChild(typing);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById("typingIndicator");
+    if (el) el.remove();
+  }
+
+  function sendSuggestion(text) {
+    userInput.value = text;
+    sendMessage();
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter") sendMessage();
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+    addBubble(text, "user");
+    history.push({ role: "user", content: text });
+    userInput.value = "";
+    showTyping();
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history: history.slice(-6) }),
+      });
+      const data = await res.json();
+      removeTyping();
+      const sourceLabel = data.source === "knowledge_base"
+        ? `Knowledge base match · intent: ${data.intent} · confidence: ${data.confidence}`
+        : `AI-generated response · similarity: ${data.confidence}`;
+      addBubble(data.reply, "bot", sourceLabel);
+      history.push({ role: "assistant", content: data.reply });
+    } catch (err) {
+      removeTyping();
+      addBubble(
+        "⚠️ Couldn't reach the ShopMate AI backend. Make sure the server is running (see backend/app.py) at " + API_URL,
+        "bot"
+      );
+    }
+  }
+
+  // Greeting on load
+  addBubble("Hi! I'm ShopMate AI 🛍️ — ask me about orders, shipping, returns, payments or products!", "bot");
+</script>
+
+</body>
+</html>
